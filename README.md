@@ -206,3 +206,13 @@ W przypadku podejścia pretrained dodatkowym ograniczeniem jest różnica pomię
 ## Licencja projektu
 
 Dane wykorzystano zgodnie z licencją CDLA-Permissive-1.0.
+
+W projekcie wykorzystano model ResNet-18 z wagami `ResNet18_Weights.IMAGENET1K_V1`, udostępnionymi za pośrednictwem biblioteki torchvision.
+
+Model wykorzystywany jest w celach edukacyjnych i badawczych. Wagi pretrained nie są rozpowszechniane w repozytorium i pobierane są bezpośrednio z oficjalnego źródła.
+
+Dokumentacja modelu:
+https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.resnet18.html
+
+Informacje dotyczące warunków wykorzystania modeli pretrained:
+https://docs.pytorch.org/vision/stable/models.html
