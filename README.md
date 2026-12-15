@@ -138,6 +138,17 @@ Metadane pobierane są za pomocą skryptu src/metadata_loader.py, a zdjęcia za 
 
 ## Wyniki (Zadania 2 do 5)
 
+W Zadaniu 3 wykorzystano model ResNet-18 z wagami `ResNet18_Weights.IMAGENET1K_V1`, udostępnionymi przez bibliotekę torchvision. Celem pretrainingu była nadzorowana klasyfikacja obrazów do 1000 kategorii zbioru ImageNet-1K.
+
+ResNet-18 jest konwolucyjną siecią neuronową wykorzystującą połączenia rezydualne. W projekcie usunięto końcową warstwę klasyfikacyjną, wykorzystując wektor 512 cech uzyskany po global average pooling jako reprezentację obrazu.
+
+Wszystkie parametry encodera zostały zamrożone. Na zbiorze train dopasowano wyłącznie StandardScaler oraz klasyfikator SGD-SVM, zachowując konfigurację hiperparametrów z Zadania 2.
+
+Limit długości sekwencji wejściowej nie dotyczy wykorzystanego modelu obrazowego. Zgodnie z preprocessingiem przypisanym do wag pretrained, obrazy wejściowe mają rozmiar 224×224 pikseli i trzy kanały RGB. W podejściu HOG wykorzystywano obrazy w skali szarości o rozmiarze 128×128 pikseli. Różnice wynikają ze specyfiki zastosowanych metod ekstrakcji cech.
+
+Źródło opisu modelu i wag:
+https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.resnet18.html
+
 Wyniki na validation:
 
 
@@ -216,3 +227,5 @@ https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.resne
 
 Informacje dotyczące warunków wykorzystania modeli pretrained:
 https://docs.pytorch.org/vision/stable/models.html
+
+W dokumentacji wykorzystanego checkpointu ResNet-18 nie podano odrębnej, jednoznacznej licencji wag. Wagi nie są rozpowszechniane w repozytorium i pobierane są bezpośrednio z oficjalnego źródła torchvision.
