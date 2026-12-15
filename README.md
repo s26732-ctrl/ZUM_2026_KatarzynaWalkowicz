@@ -143,11 +143,14 @@ Wyniki na validation:
 
 | **Podejście** | **Zadanie** | **Metryka główna** | **Metryki pomocnicze** | **Czas i sprzęt** | **Uwagi** |
 | --- | --- | --- | --- | --- | --- |
-| Trivial baseline (DummyClassifier) | 2 | Macro F1: 0.0276 | — | Google Colab, CPU | Punkt odniesienia |
-| Baseline (HOG + SGD-SVM) | 2 | Macro F1: 0.1213 | Accuracy: 0.2407; Precision macro: 0.2012; Recall macro: 0.1220 | 24 min 34 s, Google Colab CPU | Niska skuteczność, częste przewidywanie klas gazelle_thomsons i wildebeest |
-| Podejście pretrained | 3 | | | | |
+| Trivial baseline (DummyClassifier) | 2 | Macro F1: 0.0276 | Accuracy: 0.1989; Precision macro: 0.0166; Recall macro: 0.0833 | Trening: 0.017488 s, Google Colab CPU | Strategia most_frequent, przewidywanie wyłącznie klasy wildebeest |
+| Baseline (HOG + SGD-SVM) | 2 | Macro F1: 0.1213 | Accuracy: 0.2407; Precision macro: 0.2012; Recall macro: 0.1220 | Trening klasyfikatora: 24 min 34 s, Google Colab CPU | Niska skuteczność, częste przewidywanie klas gazelle_thomsons i wildebeest |
+| Podejście pretrained (ResNet-18 + SGD-SVM) | 3 | Macro F1: 0.3926 | Accuracy: 0.5181; Precision macro: 0.4757; Recall macro: 0.3670 | Ekstrakcja cech: 53 min 37 s (Tesla T4); trening klasyfikatora: 70.78 s (CPU), Google Colab | Poprawa F1 dla wszystkich 12 klas, wzrost Macro F1 o 223.57% względem baseline A |
 | Rozszerzenie | 4 | | | | |
 
+Podejście pretrained poprawiło wartość Macro F1 z 0.1213 do 0.3926 względem podejścia HOG + SGD-SVM. Poprawę F1 zaobserwowano dla wszystkich 12 klas. Model B poprawnie sklasyfikował 1454 obrazy błędnie sklasyfikowane przez model A, jednocześnie wprowadzając 320 nowych błędów. Oba modele błędnie sklasyfikowały 1650 obrazów.
+
+Wszystkie podejścia oceniono na tym samym zbiorze validation, obejmującym 4088 obrazów z 26 lokalizacji fotopułapek.
 
 Wynik na final test, wyłącznie dla finalnego systemu i dopiero po utworzeniu tagu `final-freeze`:
 
@@ -169,16 +172,27 @@ Projekt realizowany jest w Pythonie 3.13.18, w środowisku Google Colab. Kroki:
 3. Pobranie metadanych za pomocą `src/metadata_loader.py`.
 4. Uruchomienie `notebooks/01_data_and_protocol.ipynb` w celu analizy danych i weryfikacji podziału.
 5. Pobranie zdjęć za pomocą `src/image_downloader.py`.
-6. Uruchomienie `notebooks/02_baseline.ipynb` w celu ekstrakcji cech HOG, trenowania modelu bazowego i ewaluacji na validation.
+6. Uruchomienie `notebooks/02_baseline.ipynb` w celu przygotowania trivial baseline, ekstrakcji cech HOG, trenowania modelu bazowego i ewaluacji na validation.
+7. Uruchomienie `notebooks/03_pretrained.ipynb` w środowisku z dostępem do GPU w celu ekstrakcji cech za pomocą zamrożonego ResNet-18, trenowania klasyfikatora, ewaluacji na validation oraz porównania z podejściem bazowym.
 
 Identyfikatory podziału train/validation/test znajdują się w `splits/`.
 
-Wyniki Zadania 2 zapisano w `results/validation/`, a szczegóły eksperymentu w `results/experiment_log.md`. Zbiór final test nie był wykorzystywany do trenowania ani wyboru modelu.
+Wyniki Zadań 2 i 3 zapisano w `results/validation/`, a szczegóły eksperymentów w `results/experiment_log.md`.
+
+Wyekstrahowane cechy oraz wytrenowane klasyfikatory przechowywane są poza repozytorium, na Google Drive, w katalogu `MyDrive/Biome-Health-Project/`. Cechy ResNet-18 znajdują się w podkatalogu `resnet18_features/`, a wytrenowany klasyfikator w `models/resnet18_sgd_svm.joblib`.
+
+Wagi zamrożonego encodera ResNet-18 pobierane są automatycznie za pomocą biblioteki torchvision.
+
+Eksperyment B przeprowadzono z wykorzystaniem GPU Tesla T4, CPU x86_64 (2 logiczne rdzenie) oraz środowiska z 12.67 GiB RAM. Ekstrakcja cech odbywała się z batch size=64 i num_workers=2. Łączny zmierzony czas obliczeń wyniósł 54 min 48 s, a szczytowa alokacja pamięci GPU podczas ekstrakcji cech wyniosła 508.31 MiB.
+
+Zbiór final test nie był wykorzystywany do trenowania, wyboru ani ewaluacji modeli.
 
 
 ## Ograniczenia
 
 Nierównomierna liczba zdjęć poszczególnych gatunków i lokalizacji, możliwe podobieństwo kolejnych zdjęć z tej samej fotopułapki oraz różnice w warunkach oświetlenia, jakości i tle obrazów. Podział według lokalizacji fotopułapki ogranicza ryzyko wycieku informacji pomiędzy zbiorami.
+
+W przypadku podejścia pretrained dodatkowym ograniczeniem jest różnica pomiędzy domeną danych wykorzystanych podczas pretrainingu (ImageNet-1K) a domeną zdjęć z fotopułapek. Globalna reprezentacja obrazu może być podatna na wpływ tła, szczególnie gdy zwierzę zajmuje niewielką część zdjęcia. Centralne kadrowanie obrazów może dodatkowo prowadzić do utraty istotnych informacji znajdujących się przy krawędziach.
 
 ## Dziennik zmian
 
@@ -186,6 +200,8 @@ Nierównomierna liczba zdjęć poszczególnych gatunków i lokalizacji, możliwe
 |---|---|---|
 |2026-11-06 |Zadanie 1 |Wybrano 12 klas, przeanalizowano dane, przygotowano grupowy podział train/validation/test według lokalizacji fotopułapek oraz skrypty pobierania danych |
 | 2026-11-24 | Zadanie 2 | Przygotowano reprezentację HOG, wytrenowano model bazowy SGD-SVM, przeprowadzono ewaluację na validation oraz analizę błędów. Zapisano metryki, predykcje i dziennik eksperymentów. |
+| 2026-12-15 | Zadanie 2 – uzupełnienie | Uzupełniono metryki pomocnicze, czas treningu, predykcje oraz dokumentację DummyClassifier zgodnie z uwagami prowadzącego. |
+| 2026-12-15 | Zadanie 3 | Wykorzystano zamrożony encoder ResNet-18 pretrained na ImageNet-1K, wytrenowano klasyfikator SGD-SVM, przeprowadzono ewaluację na validation, porównanie z baseline A oraz analizę błędów. Zapisano metryki, predykcje i koszty obliczeniowe. |
 
 ## Licencja projektu
 
