@@ -1,0 +1,15 @@
+{
+    "model": "DummyClassifier",
+    "level": "trivial baseline",
+    "strategy": "most_frequent",
+    "predicted_class": "wildebeest",
+    "seed": 21,
+    "validation": {
+        "macro_f1": 0.027647418894103243,
+        "accuracy": 0.1988747553816047,
+        "macro_precision": 0.016572896281800392,
+        "macro_recall": 0.08333333333333333
+    },
+    "train_time_seconds": 0.017488,
+    "train_time_source": "Original Task 2 notebook output"
+}
