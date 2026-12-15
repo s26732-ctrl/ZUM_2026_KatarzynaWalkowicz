@@ -14,3 +14,8 @@ Pillow==11.3.0
 scikit-image==0.25.2
 joblib==1.6.0
 tqdm==4.67.3
+
+# Additional dependencies - Task 3:
+--extra-index-url https://download.pytorch.org/whl/cu130
+torch==2.14.1+cu130
+torchvision==0.29.1+cu130
