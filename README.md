@@ -243,7 +243,7 @@ Projekt realizowany jest w Pythonie 3.13.18, w środowisku Google Colab. Kroki:
 
 Identyfikatory podziału train/validation/test znajdują się w `splits/`.
 
-Wyniki Zadań 2 i 3 zapisano w `results/validation/`, a szczegóły eksperymentów w `results/experiment_log.md`.
+Wyniki Zadań 2, 3 i 4 zapisano w `results/validation/`, a szczegóły eksperymentów w `results/experiment_log.md`.
 
 Wyekstrahowane cechy oraz wytrenowane klasyfikatory przechowywane są poza repozytorium, na Google Drive, w katalogu `MyDrive/Biome-Health-Project/`. Cechy ResNet-18 znajdują się w podkatalogu `resnet18_features/`, a wytrenowany klasyfikator w `models/resnet18_sgd_svm.joblib`.
 
