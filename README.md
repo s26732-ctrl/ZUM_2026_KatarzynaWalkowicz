@@ -149,6 +149,28 @@ Limit długości sekwencji wejściowej nie dotyczy wykorzystanego modelu obrazow
 Źródło opisu modelu i wag:
 https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.resnet18.html
 
+**Plan eksperymentu - rozszerzenie C (Zadanie 4)**
+
+Wybór i uzasadnienie rozszerzenia:
+
+Jako rozszerzenie podejścia pretrained B wybrano klasyczną augmentację obrazów treningowych. W Zadaniu 3 wykorzystanie reprezentacji z modelu ResNet-18 pozwoliło zwiększyć wartość Macro F1 z 0.1213 do 0.3926 względem podejścia bazowego HOG + SGD-SVM. Pomimo poprawy wyników dla wszystkich 12 klas, analiza błędów wskazała na potencjalne trudności związane ze zmiennymi warunkami oświetlenia, ograniczoną widocznością zwierząt oraz dominacją tła na zdjęciach. Zastosowanie augmentacji ma na celu zwiększenie różnorodności danych treningowych i potencjalną poprawę zdolności generalizacji modelu
+
+Dla każdego obrazu treningowego zostanie wygenerowany jeden dodatkowy wariant z wykorzystaniem następujących transformacji:
+- odbicie poziome (RandomHorizontalFlip, p=0.5)
+- zmiana jasności (ColorJitter, brightness=0.2)
+- zmiana kontrastu (ColorJitter, contrast=0.2);
+- zmiana nasycenia kolorów (ColorJitter, saturation=0.1).
+
+Liczba przykładów treningowych wzrośnie z 16 954 do 33 908, przy zachowaniu proporcji klas. Encoder, sposób ekstrakcji cech, konfiguracja klasyfikatora, podział danych, metryki oraz seed pozostaną takie same jak w podejściu B. Augmentacja będzie stosowana wyłącznie na zbiorze train.
+
+Hipoteza badawcza:
+
+Zastosowanie augmentacji obrazów treningowych przed ekstrakcją cech za pomocą zamrożonego modelu ResNet-18 poprawi jakość klasyfikacji gatunków dzikich zwierząt na zdjęciach pochodzących z lokalizacji fotopułapek niewykorzystywanych podczas treningu.
+
+Kryterium sukcesu:
+
+Hipoteza zostanie uznana za potwierdzoną w ramach przeprowadzonego eksperymentu, jeżeli podejście C uzyska wyższą wartość Macro F1 na zbiorze validation niż podejście pretrained B bez augmentacji danych (Macro F1: 0.3926). Dodatkowo przeanalizowane zostaną metryki pomocnicze, wyniki dla poszczególnych klas oraz zmiany w błędach klasyfikacji.
+
 Wyniki na validation:
 
 
@@ -213,6 +235,7 @@ W przypadku podejścia pretrained dodatkowym ograniczeniem jest różnica pomię
 | 2026-11-24 | Zadanie 2 | Przygotowano reprezentację HOG, wytrenowano model bazowy SGD-SVM, przeprowadzono ewaluację na validation oraz analizę błędów. Zapisano metryki, predykcje i dziennik eksperymentów. |
 | 2026-12-16 | Zadanie 2 – uzupełnienie | Uzupełniono metryki pomocnicze, czas treningu, predykcje oraz dokumentację DummyClassifier zgodnie z uwagami prowadzącego. |
 | 2026-12-16 | Zadanie 3 | Wykorzystano zamrożony encoder ResNet-18 pretrained na ImageNet-1K, wytrenowano klasyfikator SGD-SVM, przeprowadzono ewaluację na validation, porównanie z baseline A oraz analizę błędów. Zapisano metryki, predykcje i koszty obliczeniowe. |
+| 2026-12-19 | Zadanie 4 - plan eksperymentu | Uzasadniono wybór augmentacji obrazów jako rozszerzenia podejścia pretrained, określono hipotezę badawczą, kryterium sukcesu oraz planowaną konfigurację eksperymentu przed jego uruchomieniem. |
 
 ## Licencja projektu
 
