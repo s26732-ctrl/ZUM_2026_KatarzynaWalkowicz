@@ -171,6 +171,20 @@ Kryterium sukcesu:
 
 Hipoteza zostanie uznana za potwierdzoną w ramach przeprowadzonego eksperymentu, jeżeli podejście C uzyska wyższą wartość Macro F1 na zbiorze validation niż podejście pretrained B bez augmentacji danych (Macro F1: 0.3926). Dodatkowo przeanalizowane zostaną metryki pomocnicze, wyniki dla poszczególnych klas oraz zmiany w błędach klasyfikacji.
 
+**Realizacja rozszerzenia (C)**
+
+Augmentację zastosowano wyłącznie do obrazów ze zbioru treningowego, przed preprocessingiem wymaganym przez ResNet-18. Dla każdego obrazu wygenerowano jeden dodatkowy wariant, zwiększając liczbę przykładów treningowych z 16 954 do 33 908 przy zachowaniu pierwotnych proporcji klas.
+
+Wykorzystano następujące transformacje:
+- odbicie poziome (RandomHorizontalFlip, p=0.5)
+- zmiana jasności (ColorJitter, brightness=0.2)
+- zmiana kontrastu (ColorJitter, contrast=0.2);
+- zmiana nasycenia kolorów (ColorJitter, saturation=0.1).
+
+Cechy obrazów po augmentacji wyekstrahowano przy użyciu tego samego zamrożonego modelu ResNet-18 co w podejściu B, a następnie połączono je z wcześniej zapisanymi cechami oryginalnych obrazów. Klasyfikator SGD-SVM wraz ze StandardScaler wytrenowano od nowa na rozszerzonym zbiorze treningowym, zachowując hiperparametry podejścia B.
+
+Zbiór walidacyjny, protokół ewaluacji oraz seed (21) pozostały niezmienione. Nie przeprowadzano dodatkowego strojenia hiperparametrów. Zbiór final test nie został wykorzystany.
+
 Wyniki na validation:
 
 
@@ -179,11 +193,29 @@ Wyniki na validation:
 | Trivial baseline (DummyClassifier) | 2 | Macro F1: 0.0276 | Accuracy: 0.1989; Precision macro: 0.0166; Recall macro: 0.0833 | Trening: 0.017488 s, Google Colab CPU | Strategia most_frequent, przewidywanie wyłącznie klasy wildebeest |
 | Baseline (HOG + SGD-SVM) | 2 | Macro F1: 0.1213 | Accuracy: 0.2407; Precision macro: 0.2012; Recall macro: 0.1220 | Trening klasyfikatora: 24 min 34 s, Google Colab CPU | Niska skuteczność, częste przewidywanie klas gazelle_thomsons i wildebeest |
 | Podejście pretrained (ResNet-18 + SGD-SVM) | 3 | Macro F1: 0.3926 | Accuracy: 0.5181; Precision macro: 0.4757; Recall macro: 0.3670 | Ekstrakcja cech: 53 min 37 s (Tesla T4); trening klasyfikatora: 70.78 s (CPU), Google Colab | Poprawa F1 dla wszystkich 12 klas, wzrost Macro F1 o 223.57% względem baseline A |
-| Rozszerzenie | 4 | | | | |
+| Rozszerzenie (ResNet-18 + augmentacja + SGD-SVM) | 4 | Macro F1: 0.3959 | Accuracy: 0.5262; Macro Precision: 0.4677; Macro Recall: 0.3718 | Trening klasyfikatora: 146.87 s; dodatkowa ekstrakcja cech: 2465.60 s; szacowany całkowity czas: 97.16 min; Tesla T4 (Google Colab) | Zamrożony encoder, augmentacja wyłącznie train, 33 908 przykładów treningowych |
 
 Podejście pretrained poprawiło wartość Macro F1 z 0.1213 do 0.3926 względem podejścia HOG + SGD-SVM. Poprawę F1 zaobserwowano dla wszystkich 12 klas. Model B poprawnie sklasyfikował 1454 obrazy błędnie sklasyfikowane przez model A, jednocześnie wprowadzając 320 nowych błędów. Oba modele błędnie sklasyfikowały 1650 obrazów.
 
 Wszystkie podejścia oceniono na tym samym zbiorze validation, obejmującym 4088 obrazów z 26 lokalizacji fotopułapek.
+
+**Wnioski z rozszerzenia (C)**
+
+Zastosowanie augmentacji pozwoliło zwiększyć wartość Macro F1 z 0.3926 do 0.3959 (względna poprawa o 0.82%), spełniając tym samym ustalone przed eksperymentem kryterium sukcesu. Poprawę F1 odnotowano dla 7 spośród 12 klas, natomiast dla pozostałych 5 klas nastąpiło pogorszenie wyników.
+
+W porównaniu z podejściem B poprawnie sklasyfikowano 238 wcześniej błędnie rozpoznanych przykładów, jednocześnie wprowadzając 205 nowych błędów. Łącznie liczba poprawnych predykcji wzrosła o 33.
+
+Analiza błędów nie wykazała jednoznacznego wzorca wskazującego na zwiększoną odporność modelu na konkretne warunki występujące na zdjęciach z fotopułapek.
+
+**Koszt obliczeniowy**
+
+Szacowany całkowity czas obliczeń wzrósł z 54.80 do 97.16 minut (+77.30%). Dodatkowy eksperyment, przy ponownym wykorzystaniu wcześniej zapisanych cech, wymagał około 43.54 minut. Czas treningu klasyfikatora wzrósł z 70.78 do 146.87 sekund. Szczytowe zużycie pamięci GPU podczas ekstrakcji cech obrazów po augmentacji wyniosło 497.44 MiB.
+
+Liczba parametrów klasyfikatora (6156) oraz rozmiar zapisanego klasyfikatora (38.47 KiB) pozostały niezmienione.
+
+**Weryfikacja hipotezy**
+
+Hipoteza uzyskała potwierdzenie w ramach przeprowadzonego eksperymentu, jednak uzyskana poprawa skuteczności była niewielka w stosunku do dodatkowego kosztu obliczeniowego. Wyniki nie dowodzą istotności statystycznej poprawy ani ogólnej skuteczności augmentacji obrazów. Nie pozwalają również określić indywidualnego wpływu poszczególnych transformacji ani przewidzieć skuteczności na niezależnym zbiorze final test.
 
 Wynik na final test, wyłącznie dla finalnego systemu i dopiero po utworzeniu tagu `final-freeze`:
 
@@ -207,6 +239,7 @@ Projekt realizowany jest w Pythonie 3.13.18, w środowisku Google Colab. Kroki:
 5. Pobranie zdjęć za pomocą `src/image_downloader.py`.
 6. Uruchomienie `notebooks/02_baseline.ipynb` w celu przygotowania trivial baseline, ekstrakcji cech HOG, trenowania modelu bazowego i ewaluacji na validation.
 7. Uruchomienie `notebooks/03_pretrained.ipynb` w środowisku z dostępem do GPU w celu ekstrakcji cech za pomocą zamrożonego ResNet-18, trenowania klasyfikatora, ewaluacji na validation oraz porównania z podejściem bazowym.
+8. Uruchomienie `notebooks/04_extension.ipynb`, wykorzystując wcześniej zapisane cechy obrazów ze zbiorów train i validation uzyskane w Zadaniu 3. Notebook obejmuje augmentację obrazów treningowych, ekstrakcję dodatkowych cech, trening klasyfikatora, ewaluację na validation, porównanie podejść A, B i C oraz analizę błędów i kosztów obliczeniowych.
 
 Identyfikatory podziału train/validation/test znajdują się w `splits/`.
 
@@ -216,7 +249,15 @@ Wyekstrahowane cechy oraz wytrenowane klasyfikatory przechowywane są poza repoz
 
 Wagi zamrożonego encodera ResNet-18 pobierane są automatycznie za pomocą biblioteki torchvision.
 
-Eksperyment B przeprowadzono z wykorzystaniem GPU Tesla T4, CPU x86_64 (2 logiczne rdzenie) oraz środowiska z 12.67 GiB RAM. Ekstrakcja cech odbywała się z batch size=64 i num_workers=2. Łączny zmierzony czas obliczeń wyniósł 54 min 48 s, a szczytowa alokacja pamięci GPU podczas ekstrakcji cech wyniosła 508.31 MiB.
+Eksperyment B przeprowadzono z wykorzystaniem GPU Tesla T4, CPU x86_64 oraz środowiska z 12.67 GiB RAM. Ekstrakcja cech odbywała się z batch size=64 i num_workers=2. Łączny zmierzony czas obliczeń wyniósł 54 min 48 s, a szczytowa alokacja pamięci GPU podczas ekstrakcji cech wyniosła 508.31 MiB.
+
+Wyniki rozszerzenia zapisano w:
+- results/validation/extension_c_metrics.json
+- results/validation/extension_c_predictions.csv
+
+Cechy obrazów po augmentacji oraz wytrenowany klasyfikator przechowywane są na Google Drive, odpowiednio w katalogach resnet18_augmented_features/ oraz models/.
+
+Uwaga dotycząca odtworzenia plików wynikowych: po zakończeniu eksperymentu nastąpił reset środowiska Google Colab przed przesłaniem wyników do repozytorium. Pliki wynikowe odtworzono na CPU na podstawie wcześniej zapisanych cech i wytrenowanego klasyfikatora, bez ponownego treningu ani ekstrakcji cech. Odzyskane metryki są zgodne z pierwotnymi wynikami do dostępnej precyzji. Czasy treningu klasyfikatora i predykcji odtworzono z dokładnością dostępną w oryginalnych outputach notebooka. Szczegóły zapisano w sekcji recovery pliku JSON.
 
 Zbiór final test nie był wykorzystywany do trenowania, wyboru ani ewaluacji modeli.
 
@@ -227,6 +268,13 @@ Nierównomierna liczba zdjęć poszczególnych gatunków i lokalizacji, możliwe
 
 W przypadku podejścia pretrained dodatkowym ograniczeniem jest różnica pomiędzy domeną danych wykorzystanych podczas pretrainingu (ImageNet-1K) a domeną zdjęć z fotopułapek. Globalna reprezentacja obrazu może być podatna na wpływ tła, szczególnie gdy zwierzę zajmuje niewielką część zdjęcia. Centralne kadrowanie obrazów może dodatkowo prowadzić do utraty istotnych informacji znajdujących się przy krawędziach.
 
+Ograniczenia odnośnie rozszerzenia C:
+- brak możliwości rozdzielenia wpływu poszczególnych transformacji augmentacyjnych
+- brak możliwości rozdzielenia wpływu zwiększonej różnorodności obrazów od wpływu podwojenia liczby przykładów treningowych
+- ewaluacja tylko jednej konfiguracji augmentacji i jednego seeda
+- brak oceny istotności statystycznej uzyskanej poprawy
+- ograniczona liczba przykładów uwzględnionych w jakościowej analizie błędów
+
 ## Dziennik zmian
 
 | Data | Zadanie | Co zmieniono i dlaczego |
@@ -236,6 +284,7 @@ W przypadku podejścia pretrained dodatkowym ograniczeniem jest różnica pomię
 | 2026-12-16 | Zadanie 2 – uzupełnienie | Uzupełniono metryki pomocnicze, czas treningu, predykcje oraz dokumentację DummyClassifier zgodnie z uwagami prowadzącego. |
 | 2026-12-16 | Zadanie 3 | Wykorzystano zamrożony encoder ResNet-18 pretrained na ImageNet-1K, wytrenowano klasyfikator SGD-SVM, przeprowadzono ewaluację na validation, porównanie z baseline A oraz analizę błędów. Zapisano metryki, predykcje i koszty obliczeniowe. |
 | 2026-12-19 | Zadanie 4 - plan eksperymentu | Uzasadniono wybór augmentacji obrazów jako rozszerzenia podejścia pretrained, określono hipotezę badawczą, kryterium sukcesu oraz planowaną konfigurację eksperymentu przed jego uruchomieniem. |
+| 2026-12-19 | Zadanie 4 | Zastosowano augmentację obrazów treningowych, wyekstrahowano dodatkowe cechy przy użyciu zamrożonego encodera ResNet-18, wytrenowano klasyfikator SGD-SVM oraz przeprowadzono ewaluację na validation, porównanie podejść A, B i C, analizę błędów i kosztów obliczeniowych. Zweryfikowano hipotezę i zapisano wyniki. |
 
 ## Licencja projektu
 
