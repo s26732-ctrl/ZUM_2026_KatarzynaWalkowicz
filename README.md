@@ -221,13 +221,53 @@ Wynik na final test, wyłącznie dla finalnego systemu i dopiero po utworzeniu t
 
 | System | Metryka główna | Metryki pomocnicze |
 |---|---|---|
-| [nazwa z `final_system.md`] | | |
+| ResNet-18 + augmentacja danych treningowych + SGD-SVM | Macro F1: 0.3421 | Accuracy: 0.4726; Macro precision: 0.3999; Macro recall: 0.3299 |
+
+**Porównanie validation i final test**
+
+| Metryka | Validation | Final test | Zmiana |
+|---|---:|---:|---:|
+| Macro F1 | 0.3959 | 0.3421 | -0.0538 |
+| Accuracy | 0.5262 | 0.4726 | -0.0535 |
+| Macro precision | 0.4677 | 0.3999 | -0.0678 |
+| Macro recall | 0.3718 | 0.3299 | -0.0419 |
+
+Na niezależnym zbiorze final test wartość Macro F1 spadła o 13.59% względem validation. F1 pogorszyło się dla 9 spośród 12 klas, a poprawiło tylko dla 3 klas. Poprawnie sklasyfikowano 1771 spośród 3747 obrazów.
+
+**Analiza błędów**
+
+Najczęstsze błędy dotyczyły m.in. mylenia impala z gazelle_thomsons oraz buffallo z wildebeest. Analiza jakościowa wskazała na potencjalne trudności związane z niewielkim rozmiarem zwierząt na zdjęciach, przesłonięciem przez roślinność, podobieństwem gatunków, słabym oświetleniem i dominacją tła.
+Natomiast w tych trudnych warunkach zanotowano również poprawne predykcje.
+
+**Analiza lokalizacji fotopułapek**
+
+Accuracy dla poszczególnych lokalizacji testowych wynosiło od 4.76% do 81.96%. Średnie accuracy przy jednakowej wadze każdej lokalizacji wyniosło 38.49%, wobec 47.26% dla wszystkich obrazów.
+
+Analiza wrażliwości poprzez wyłączanie pojedynczych lokalizacji z obliczeń metryki wykazała zakres Macro F1 od 0.3263 do 0.3516. Wyniki wskazują na znaczenie lokalizacji przy interpretacji skuteczności systemu.
+
+**Koszt finalnej ewaluacji**
+
+Ekstrakcja cech 3747 obrazów testowych zajęła 15.50 s, a predykcja klasyfikatora 0.0179 s. Łączny zmierzony czas inference wyniósł 15.51 s (średnio 4.14 ms na obraz).
+Szczytowa alokacja pamięci GPU wyniosła 497.44 MiB na GPU Tesla T4. Pomiar nie obejmuje pobierania i wstępnego skalowania obrazów.
+
+**Wnioski końcowe**
+
+Wykorzystanie reprezentacji ResNet-18 znacząco poprawiło skuteczność na validation względem klasycznego podejścia HOG. Augmentacja natomiast przyniosła niewielką dodatkową poprawę, jednakowoż spełniając ustalone wcześniej kryterium sukcesu.
+
+Wybór podejścia C pozostaje uzasadniony na podstawie wyników validation i niezmienionej złożoności architektury podczas predykcji. Niższy wynik final test wskazuje jednak na ograniczoną zdolność generalizacji na nowe lokalizacje.
+
+Wynik końcowy nie dowodzi przewagi podejścia C nad pozostałymi modelami na final test, istotności statystycznej wpływu augmentacji ani skuteczności poza analizowanym zbiorem danych.
+
+System oceniono zgodnie z zamrożonym protokołem, bez ponownego treningu i modyfikacji po ewaluacji.
 
 ## Finalny system (Zadanie 5)
 
 Jako finalny system wybrano podejście C: ResNet-18 + augmentacja danych treningowych + SGD-SVM, ze względu na najwyższą wartość Macro F1 (0.3959) na validation. Pomimo dodatkowego kosztu treningu system zachowuje taką samą złożoność architektury podczas predykcji jak podejście B. Uzyskana poprawa jest niewielka, a jej istotność statystyczna nie została wykazana.
 
 Pełny zapis jest w `final_system.md`. 
+
+System zamrożono w commicie `f6699b585d2bb5d37242e1f120eb21937ed699ce`,
+oznaczonym tagiem `final-freeze`. Finalną ewaluację przeprowadzono bez ponownego treningu i modyfikacji systemu.
 
 
 ## Reprodukcja
@@ -242,6 +282,7 @@ Projekt realizowany jest w Pythonie 3.13.18, w środowisku Google Colab. Kroki:
 6. Uruchomienie `notebooks/02_baseline.ipynb` w celu przygotowania trivial baseline, ekstrakcji cech HOG, trenowania modelu bazowego i ewaluacji na validation.
 7. Uruchomienie `notebooks/03_pretrained.ipynb` w środowisku z dostępem do GPU w celu ekstrakcji cech za pomocą zamrożonego ResNet-18, trenowania klasyfikatora, ewaluacji na validation oraz porównania z podejściem bazowym.
 8. Uruchomienie `notebooks/04_extension.ipynb`, wykorzystując wcześniej zapisane cechy obrazów ze zbiorów train i validation uzyskane w Zadaniu 3. Notebook obejmuje augmentację obrazów treningowych, ekstrakcję dodatkowych cech, trening klasyfikatora, ewaluację na validation, porównanie podejść A, B i C oraz analizę błędów i kosztów obliczeniowych.
+9. Uruchomienie `notebooks/05_final_analysis.ipynb` w środowisku Google Colab z dostępem do GPU, z wykorzystaniem oryginalnego klasyfikatora zamrożonego w tagu `final-freeze` oraz zapisanych cech validation z Zadania 3.
 
 Identyfikatory podziału train/validation/test znajdują się w `splits/`.
 
@@ -261,7 +302,19 @@ Cechy obrazów po augmentacji oraz wytrenowany klasyfikator przechowywane są na
 
 Uwaga dotycząca odtworzenia plików wynikowych: po zakończeniu eksperymentu nastąpił reset środowiska Google Colab przed przesłaniem wyników do repozytorium. Pliki wynikowe odtworzono na CPU na podstawie wcześniej zapisanych cech i wytrenowanego klasyfikatora, bez ponownego treningu ani ekstrakcji cech. Odzyskane metryki są zgodne z pierwotnymi wynikami do dostępnej precyzji. Czasy treningu klasyfikatora i predykcji odtworzono z dokładnością dostępną w oryginalnych outputach notebooka. Szczegóły zapisano w sekcji recovery pliku JSON.
 
-Zbiór final test nie był wykorzystywany do trenowania, wyboru ani ewaluacji modeli.
+Zbiór final test wykorzystano wyłącznie w Zadaniu 5, po utworzeniu tagu `final-freeze`, do niezależnej oceny wybranego systemu. Nie wykorzystano go do treningu, strojenia parametrów ani wyboru modelu.
+
+Oryginalny zapisany klasyfikator dostępny jest w `results/final_system/resnet18_augmented_sgd_svm.joblib`.
+
+Notebook Zadania 5 korzysta z obrazów i zapisanych cech znajdujących się na Google Drive. W przypadku odtwarzania środowiska należy przygotować obrazy validation oraz ich cechy zgodnie z Zadaniami 2 i 3, a oryginalny klasyfikator skopiować z repozytorium do katalogu `MyDrive/Biome-Health-Project/models/`.
+
+Wyniki końcowej ewaluacji dostępne są w:
+- `results/final_test/final_test_metrics.json`
+- `results/final_test/final_test_predictions.csv`
+
+Metryki oraz analizy można odtworzyć z zapisanych predykcji bez ponownego uruchamiania final test.
+
+Podczas Zadania 5 wykorzystano GPU Tesla T4 i środowisko z 12.67 GiB RAM. Pobieranie i przetwarzanie obrazów testowych zajęło około 45 minut, nie licząc ponowienia pojedynczego nieudanego pobrania. Szczegółowe wersje bibliotek i koszty zapisano w pliku metryk final test.
 
 
 ## Ograniczenia
@@ -277,6 +330,15 @@ Ograniczenia odnośnie rozszerzenia C:
 - brak oceny istotności statystycznej uzyskanej poprawy
 - ograniczona liczba przykładów uwzględnionych w jakościowej analizie błędów
 
+Dodatkowe ograniczenia wynikające z finalnej ewaluacji:
+
+- znaczne zróżnicowanie skuteczności pomiędzy lokalizacjami
+- brak weryfikacji generalizacji na inne regiony, okresy i typy fotopułapek
+- ograniczenie klasyfikacji do 12 wybranych gatunków
+- różnice wersji bibliotek Pillow i requests pomiędzy wcześniejszym plikiem środowiska a środowiskiem finalnej ewaluacji
+
+Nieprawidłowe predykcje mogą prowadzić do błędnych wniosków dotyczących obecności i rozmieszczenia gatunków. Potencjalnie system powinien co najwyżej wspomagać, a nie zastępować ocenę ekspercką w monitoringu zwierząt.
+
 ## Dziennik zmian
 
 | Data | Zadanie | Co zmieniono i dlaczego |
@@ -287,6 +349,7 @@ Ograniczenia odnośnie rozszerzenia C:
 | 2026-12-16 | Zadanie 3 | Wykorzystano zamrożony encoder ResNet-18 pretrained na ImageNet-1K, wytrenowano klasyfikator SGD-SVM, przeprowadzono ewaluację na validation, porównanie z baseline A oraz analizę błędów. Zapisano metryki, predykcje i koszty obliczeniowe. |
 | 2026-12-19 | Zadanie 4 - plan eksperymentu | Uzasadniono wybór augmentacji obrazów jako rozszerzenia podejścia pretrained, określono hipotezę badawczą, kryterium sukcesu oraz planowaną konfigurację eksperymentu przed jego uruchomieniem. |
 | 2026-12-19 | Zadanie 4 | Zastosowano augmentację obrazów treningowych, wyekstrahowano dodatkowe cechy przy użyciu zamrożonego encodera ResNet-18, wytrenowano klasyfikator SGD-SVM oraz przeprowadzono ewaluację na validation, porównanie podejść A, B i C, analizę błędów i kosztów obliczeniowych. Zweryfikowano hipotezę i zapisano wyniki. |
+| 2027-01-02 | Zadanie 5 | Wybrano i zamrożono finalny system, przeprowadzono niezależną ewaluację, porównanie wyników validation i final test, analizę błędów, lokalizacji oraz kosztów. Zapisano wyniki i uzupełniono końcową dokumentację projektu. |
 
 ## Licencja projektu
 
