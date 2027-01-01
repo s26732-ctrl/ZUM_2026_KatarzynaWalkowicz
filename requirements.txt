@@ -7,8 +7,11 @@ numpy==2.4.6
 pandas==2.2.3
 matplotlib==3.10.0
 scikit-learn==1.6.1
-requests==2.32.4
-Pillow==11.3.0
+
+# Versions used during Task 5 evaluation
+# Previously documented: requests==2.32.4, Pillow==11.3.0
+requests==2.34.2
+Pillow==13.0.0
 
 # Additional dependencies - Task 2:
 scikit-image==0.25.2
