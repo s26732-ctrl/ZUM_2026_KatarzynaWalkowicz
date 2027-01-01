@@ -225,7 +225,9 @@ Wynik na final test, wyłącznie dla finalnego systemu i dopiero po utworzeniu t
 
 ## Finalny system (Zadanie 5)
 
-Pełny zapis jest w `final_system.md`. [Krótkie uzasadnienie wyboru na podstawie validation.]
+Jako finalny system wybrano podejście C: ResNet-18 + augmentacja danych treningowych + SGD-SVM, ze względu na najwyższą wartość Macro F1 (0.3959) na validation. Pomimo dodatkowego kosztu treningu system zachowuje taką samą złożoność architektury podczas predykcji jak podejście B. Uzyskana poprawa jest niewielka, a jej istotność statystyczna nie została wykazana.
+
+Pełny zapis jest w `final_system.md`. 
 
 
 ## Reprodukcja
