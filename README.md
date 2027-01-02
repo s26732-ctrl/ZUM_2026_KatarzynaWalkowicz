@@ -278,7 +278,7 @@ Projekt realizowany jest w Pythonie 3.13.18, w środowisku Google Colab. Kroki:
 2. Instalacja zależności z `requirements.txt`.
 3. Pobranie metadanych za pomocą `src/metadata_loader.py`.
 4. Uruchomienie `notebooks/01_data_and_protocol.ipynb` w celu analizy danych i weryfikacji podziału.
-5. Pobranie zdjęć za pomocą `src/image_downloader.py`.
+5. Pobranie i wstępne skalowanie obrazów do 256×256 pikseli za pomocą funkcji `download_resized_images` z notebooka `02_baseline.ipynb`, wykorzystującej źródło z `src/image_downloader.py`.
 6. Uruchomienie `notebooks/02_baseline.ipynb` w celu przygotowania trivial baseline, ekstrakcji cech HOG, trenowania modelu bazowego i ewaluacji na validation.
 7. Uruchomienie `notebooks/03_pretrained.ipynb` w środowisku z dostępem do GPU w celu ekstrakcji cech za pomocą zamrożonego ResNet-18, trenowania klasyfikatora, ewaluacji na validation oraz porównania z podejściem bazowym.
 8. Uruchomienie `notebooks/04_extension.ipynb`, wykorzystując wcześniej zapisane cechy obrazów ze zbiorów train i validation uzyskane w Zadaniu 3. Notebook obejmuje augmentację obrazów treningowych, ekstrakcję dodatkowych cech, trening klasyfikatora, ewaluację na validation, porównanie podejść A, B i C oraz analizę błędów i kosztów obliczeniowych.
@@ -312,6 +312,12 @@ Wyniki końcowej ewaluacji dostępne są w:
 - `results/final_test/final_test_metrics.json`
 - `results/final_test/final_test_predictions.csv`
 
+Wyniki finalnej ewaluacji zabezpieczono również na Google Drive:
+- `MyDrive/Biome-Health-Project/resnet18_features/test_features.npz`
+- `MyDrive/Biome-Health-Project/results_backup/task_5/final_test_predictions.npz`
+
+Ponowne uruchomienie notebooka wykorzystuje zapisane artefakty, aby uniknąć powtarzania finalnej ewaluacji.
+
 Metryki oraz analizy można odtworzyć z zapisanych predykcji bez ponownego uruchamiania final test.
 
 Podczas Zadania 5 wykorzystano GPU Tesla T4 i środowisko z 12.67 GiB RAM. Pobieranie i przetwarzanie obrazów testowych zajęło około 45 minut, nie licząc ponowienia pojedynczego nieudanego pobrania. Szczegółowe wersje bibliotek i koszty zapisano w pliku metryk final test.
@@ -333,6 +339,7 @@ Ograniczenia odnośnie rozszerzenia C:
 Dodatkowe ograniczenia wynikające z finalnej ewaluacji:
 
 - znaczne zróżnicowanie skuteczności pomiędzy lokalizacjami
+- brak systematycznej weryfikacji duplikatów na poziomie zawartości obrazów
 - brak weryfikacji generalizacji na inne regiony, okresy i typy fotopułapek
 - ograniczenie klasyfikacji do 12 wybranych gatunków
 - różnice wersji bibliotek Pillow i requests pomiędzy wcześniejszym plikiem środowiska a środowiskiem finalnej ewaluacji
